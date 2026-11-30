@@ -53,10 +53,13 @@ const TAG_CAP = args.includes("--cap") ? Number(args[args.indexOf("--cap") + 1])
 function lowestTags(): string[] {
   return [...tagCounts].sort((x, y) => x[1] - y[1]).map(([t]) => t);
 }
+// 감정 하나당 최소 목표(사용자 결정 2026-11-30: 우선 30개씩). 목표 미달 감정이 있으면 그 감정들만 받는다.
+const TAG_FLOOR = args.includes("--floor") ? Number(args[args.indexOf("--floor") + 1]) : 30;
 function wantedTags(): Set<string> {
   if (FOCUS_RARE) return new Set(RARE_TAGS);
   if (!FOCUS_BALANCE) return new Set();
-  return new Set(lowestTags().slice(0, BALANCE_LOWEST));
+  const below = [...tagCounts].filter(([, n]) => n < TAG_FLOOR).map(([t]) => t);
+  return new Set(below.length ? below : lowestTags().slice(0, BALANCE_LOWEST));
 }
 // 다음 검색 주제어: 지금 가장 적은 감정의 아직 안 쓴 주제어 (저장할 때마다 순위가 바뀌므로 매번 다시 고른다)
 const usedTerms = new Set<string>();
@@ -398,6 +401,10 @@ async function collect(name: string, source: AsyncGenerator<Found>, existing: Se
       existing.add(key);
       for (const t of row.emotion_tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
       saved++;
+      if (FOCUS_BALANCE && saved % 5 === 0) {
+        const below = [...tagCounts].filter(([, n]) => n < TAG_FLOOR).sort((x, y) => x[1] - y[1]);
+        console.log(`목표(${TAG_FLOOR}) 미달: ${below.map(([t, n]) => `${t} ${n}`).join(", ") || "없음"}`);
+      }
       if (saved % 25 === 0) console.log(`${name}: ${saved}/${PER_MUSEUM}`);
       await sleep(4000); // Gemini 무료 등급 분당 요청 수(약 15회)를 넘지 않게
     }
