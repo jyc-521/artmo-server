@@ -439,7 +439,7 @@ async function main() {
     return;
   }
   const existing = DRY_RUN ? new Set<string>() : await existingKeys();
-  if (!DRY_RUN) await loadTagCounts(); // 감정별 상한 확인에 필요(모든 수집 모드)
+  await loadTagCounts(); // 감정별 상한·목표 확인에 필요(dry-run도 읽기만 함)
   const met = MUSEUMS.has("met") ? await collect("메트로폴리탄", metPaintings(existing), existing) : 0;
   const aic = MUSEUMS.has("aic") ? await collect("시카고", aicPaintings(), existing) : 0;
   if (reasons.size) console.log("건너뛴 이유:", Object.fromEntries(reasons));
