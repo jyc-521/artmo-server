@@ -194,9 +194,11 @@ async function* metPaintings(existing: Set<string>): AsyncGenerator<Found> {
     // 메이지 시대(1868~) 이후 일본 판화는 전쟁 선전화·외국인 희화화가 섞여 있어 받지 않는다(한국 사용자 서비스).
     if (isJapanesePrint && Number(o.objectBeginDate) >= 1868) { skip("메이지 이후 일본 판화"); continue; }
     // 같은 판화의 다른 인쇄본(제목·작가 같음)은 하나만
+    // (회화는 제목·작가가 같아도 다른 그림일 수 있어 판화에만 적용)
+    if (isJapanesePrint && /foreigner|barbarian|westerner/i.test(String(o.title))) { skip("외국인 희화화 판화"); continue; }
     const dupKey = `${String(o.title).trim().toLowerCase()}|${String(o.artistDisplayName ?? "").trim().toLowerCase()}`;
-    if (existingTitles.has(dupKey)) { skip("같은 작품의 다른 인쇄본"); continue; }
-    existingTitles.add(dupKey);
+    if (isJapanesePrint && existingTitles.has(dupKey)) { skip("같은 작품의 다른 인쇄본"); continue; }
+    if (isJapanesePrint) existingTitles.add(dupKey);
     yield {
       source: "met",
       sourceId: String(id),
@@ -402,7 +404,9 @@ async function cleanup(): Promise<number> {
   for (const r of rows) {
     const isPrint = /woodblock/i.test(r.medium ?? "");
     const year = Number(/\d{4}/.exec(r.year ?? "")?.[0] ?? 0);
-    if (isPrint && year >= 1868) { hide.set(r.id, `메이지 이후 판화 (${r.year})`); continue; }
+    if (!isPrint) continue; // 회화는 제목·작가가 같아도 다른 그림일 수 있다
+    if (year >= 1868) { hide.set(r.id, `메이지 이후 판화 (${r.year})`); continue; }
+    if (/foreigner|barbarian|westerner/i.test(r.title)) { hide.set(r.id, "외국인 희화화"); continue; }
     const key = `${r.title.trim().toLowerCase()}|${r.artist.trim().toLowerCase()}`;
     if (seen.has(key)) hide.set(r.id, "중복 인쇄본");
     seen.add(key);
