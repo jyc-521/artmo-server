@@ -27,7 +27,7 @@ const TERMS_BY_TAG: Record<string, string[]> = {
   고독: ["solitary figure", "hermit", "lonely"], 쓸쓸함: ["autumn", "ruins", "winter evening"],
   그리움: ["letter", "farewell", "waiting"], 슬픔: ["mourning", "lamentation", "grief"],
   불안: ["storm at sea", "night", "eruption"], 초조: ["fire", "escape", "card players"],
-  혼란: ["battle", "crowd", "chaos"], 분노: ["fight", "revenge", "fury", "wrath"],
+  혼란: ["battle", "crowd", "chaos"], 분노: ["fight", "revenge", "fury", "wrath", "battle", "brawl", "cain and abel", "rape of", "abduction"],
   지침: ["laborers", "harvest", "rest"], 나른함: ["siesta", "sleeping", "afternoon"],
   평온: ["pastoral", "landscape", "river"], 고요: ["still life", "interior", "moonlight"],
   따뜻함: ["family", "mother and child", "hearth"], 기쁨: ["dance", "festival", "celebration", "feast"],
@@ -36,10 +36,10 @@ const TERMS_BY_TAG: Record<string, string[]> = {
   자유: ["sailing", "horse race", "birds", "open sea"], 경이: ["sublime", "glacier", "angels"],
   광활함: ["plains", "panorama", "desert"], 향수: ["village", "childhood", "homestead"],
   차가움: ["winter", "snow", "ice"], 몽환: ["dream", "mythology", "nymphs"],
-  허기: ["harvesters resting", "noonday rest", "weary traveler", "peasants meal", "waiting for dinner", "pilgrims"], 지루함: ["idle", "waiting", "boredom"],
-  짜증: ["quarrel", "argument", "cardsharps"], 두려움: ["monster", "hell", "terror"],
-  유쾌함: ["merry company", "jester", "tavern", "laughing"], 부끄러움: ["modesty", "susanna", "blushing"],
-  후회: ["prodigal son", "penitent", "repentance"], 안도: ["return", "rescue", "homecoming"],
+  허기: ["harvesters", "noonday", "beggar", "peasant family", "soup", "eating", "bread", "weary", "pilgrims", "poor", "meal"], 지루함: ["idle", "waiting", "boredom"],
+  짜증: ["quarrel", "brawl", "tavern fight", "toothache", "operation", "smokers", "cardsharps", "drunken", "dispute"], 두려움: ["monster", "hell", "terror"],
+  유쾌함: ["merry company", "jester", "tavern", "laughing"], 부끄러움: ["susanna", "bathsheba", "expulsion", "adam and eve", "nymph surprised", "bather", "modesty", "christ and the adulteress", "denial"],
+  후회: ["prodigal son", "penitent", "repentance", "magdalen", "denial of saint peter", "remorse", "farewell"], 안도: ["return", "rescue", "homecoming"],
 };
 const RARE_TAGS = ["분노", "초조", "자유", "기쁨", "희망"];
 const tagCounts = new Map<string, number>(Object.keys(TERMS_BY_TAG).map((t) => [t, 0]));
