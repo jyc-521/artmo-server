@@ -26,19 +26,19 @@ const FOCUS_BALANCE = FOCUS === "balance";
 const TERMS_BY_TAG: Record<string, string[]> = {
   고독: ["solitary figure", "hermit", "lonely"], 쓸쓸함: ["autumn", "ruins", "winter evening"],
   그리움: ["letter", "farewell", "waiting"], 슬픔: ["mourning", "lamentation", "grief"],
-  불안: ["storm at sea", "night", "eruption"], 초조: ["fire", "escape", "card players"],
-  혼란: ["battle", "crowd", "chaos"], 분노: ["fight", "revenge", "fury", "wrath", "battle", "brawl", "cain and abel", "rape of", "abduction"],
+  불안: ["storm at sea", "night", "eruption"], 초조: ["fire", "escape", "card players", "sudden shower", "evening shower"],
+  혼란: ["battle", "crowd", "chaos"], 분노: ["fight", "revenge", "fury", "wrath", "actor as", "warrior", "battle", "brawl", "cain and abel", "rape of", "abduction"],
   지침: ["laborers", "harvest", "rest"], 나른함: ["siesta", "sleeping", "afternoon"],
   평온: ["pastoral", "landscape", "river"], 고요: ["still life", "interior", "moonlight"],
   따뜻함: ["family", "mother and child", "hearth"], 기쁨: ["dance", "festival", "celebration", "feast"],
   설렘: ["courtship", "garden party", "young woman"], 사랑: ["lovers", "kiss", "venus"],
   희망: ["sunrise", "rainbow", "spring", "dawn"], 벅참: ["triumph", "mountains", "waterfall"],
-  자유: ["sailing", "horse race", "birds", "open sea"], 경이: ["sublime", "glacier", "angels"],
-  광활함: ["plains", "panorama", "desert"], 향수: ["village", "childhood", "homestead"],
+  자유: ["sailing", "horse race", "birds", "open sea", "great wave", "kite"], 경이: ["sublime", "glacier", "angels"],
+  광활함: ["plains", "panorama", "desert", "mount fuji", "thirty-six views"], 향수: ["village", "childhood", "homestead"],
   차가움: ["winter", "snow", "ice"], 몽환: ["dream", "mythology", "nymphs"],
   허기: ["harvesters", "noonday", "beggar", "peasant family", "soup", "eating", "bread", "weary", "pilgrims", "poor", "meal"], 지루함: ["idle", "waiting", "boredom"],
-  짜증: ["quarrel", "brawl", "tavern fight", "toothache", "operation", "smokers", "cardsharps", "drunken", "dispute"], 두려움: ["monster", "hell", "terror"],
-  유쾌함: ["merry company", "jester", "tavern", "laughing"], 부끄러움: ["susanna", "bathsheba", "expulsion", "adam and eve", "nymph surprised", "bather", "modesty", "christ and the adulteress", "denial"],
+  짜증: ["quarrel", "brawl", "tavern fight", "toothache", "operation", "smokers", "cardsharps", "drunken", "dispute"], 두려움: ["monster", "hell", "terror", "ghost", "demon", "skeleton spectre"],
+  유쾌함: ["merry company", "jester", "tavern", "laughing", "cats", "comic", "festival"], 부끄러움: ["susanna", "bathsheba", "expulsion", "adam and eve", "nymph surprised", "bather", "modesty", "christ and the adulteress", "denial"],
   후회: ["prodigal son", "penitent", "repentance", "magdalen", "denial of saint peter", "remorse", "farewell"], 안도: ["return", "rescue", "homecoming"],
 };
 const RARE_TAGS = ["분노", "초조", "자유", "기쁨", "희망"];
@@ -127,6 +127,11 @@ const reasons = new Map<string, number>();
 const skip = (why: string) => reasons.set(why, (reasons.get(why) ?? 0) + 1);
 
 const MET = "https://collectionapi.metmuseum.org/public/collection";
+// 2026-11-30 사용자 결정: 일본 판화(우키요에)도 받는다(Met 아시아 미술 부서 6). --no-prints 로 끌 수 있다.
+const JAPANESE_PRINTS = !args.includes("--no-prints");
+// 판화 중 춘화 등 성적인 작품은 받지 않는다(제목·Met 태그로 거름).
+const ADULT_TITLE = /shunga|erotic|pillow|makura|spring picture|lovers in|bath(ing)? house|nude/i;
+const ADULT_TAG = /nude|erotic|sex|lovers|kiss/i;
 
 // 메트로폴리탄 작품 ID 순서: 유럽 회화(11)·미국관(1)·근현대(21)의 대표작 먼저, 그다음 부서 전체 목록.
 // v1/search는 2026-10-01에 종료되어 v1.1/search(offset·limit 페이지)와 v1/objects를 쓴다.
@@ -135,7 +140,7 @@ async function* metIds(): AsyncGenerator<number> {
     for (let term = nextTerm(); term; term = nextTerm()) {
       usedTerms.add(term);
       console.log(`주제어 "${term}" 검색`);
-      for (const dept of [11, 1, 21]) {
+      for (const dept of JAPANESE_PRINTS ? [11, 1, 21, 6] : [11, 1, 21]) {
         for (let offset = 0; offset < 300; offset += 100) {
           const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
             `${MET}/v1.1/search?q=${encodeURIComponent(term)}&departmentId=${dept}&hasImages=true&limit=100&offset=${offset}`,
@@ -169,8 +174,13 @@ async function* metPaintings(existing: Set<string>): AsyncGenerator<Found> {
     seen.add(id);
     if (existing.has(`met:${id}`)) continue; // 이미 저장한 작품은 상세 조회도 하지 않는다(다시 실행할 때 요청 수 절약)
     await sleep(300); // 공식 권장 초당 80회보다 훨씬 느리게
-    const o = await getJson<Record<string, string | boolean>>(`${MET}/v1/objects/${id}`).catch(() => null);
-    if (!o || o.isPublicDomain !== true || o.classification !== "Paintings" || !o.primaryImageSmall) continue;
+    const o = await getJson<Record<string, unknown>>(`${MET}/v1/objects/${id}`).catch(() => null);
+    if (!o || o.isPublicDomain !== true || !o.primaryImageSmall) continue;
+    const isPainting = o.classification === "Paintings";
+    const isJapanesePrint = JAPANESE_PRINTS && o.department === "Asian Art" && o.culture === "Japan" && o.classification === "Prints";
+    if (!isPainting && !isJapanesePrint) continue;
+    const tagTerms = Array.isArray(o.tags) ? (o.tags as { term?: string }[]).map((t) => t.term ?? "").join(" ") : "";
+    if (ADULT_TITLE.test(String(o.title)) || ADULT_TAG.test(tagTerms)) { skip("성인 주제 작품"); continue; }
     yield {
       source: "met",
       sourceId: String(id),
