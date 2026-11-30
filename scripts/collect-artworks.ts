@@ -167,6 +167,16 @@ async function* metIds(): AsyncGenerator<number> {
   }
 }
 
+const existingTitles = new Set<string>();
+async function loadExistingTitles(): Promise<void> {
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await getSupabase().from("artworks").select("title, artist").range(from, from + 999);
+    if (error) throw new Error(`작품 제목 조회 실패: ${error.code ?? ""}`);
+    for (const r of data as { title: string; artist: string }[]) existingTitles.add(`${r.title.trim().toLowerCase()}|${r.artist.trim().toLowerCase()}`);
+    if (data.length < 1000) break;
+  }
+}
+
 async function* metPaintings(existing: Set<string>): AsyncGenerator<Found> {
   const seen = new Set<number>();
   for await (const id of metIds()) {
@@ -181,6 +191,12 @@ async function* metPaintings(existing: Set<string>): AsyncGenerator<Found> {
     if (!isPainting && !isJapanesePrint) continue;
     const tagTerms = Array.isArray(o.tags) ? (o.tags as { term?: string }[]).map((t) => t.term ?? "").join(" ") : "";
     if (ADULT_TITLE.test(String(o.title)) || ADULT_TAG.test(tagTerms)) { skip("성인 주제 작품"); continue; }
+    // 메이지 시대(1868~) 이후 일본 판화는 전쟁 선전화·외국인 희화화가 섞여 있어 받지 않는다(한국 사용자 서비스).
+    if (isJapanesePrint && Number(o.objectBeginDate) >= 1868) { skip("메이지 이후 일본 판화"); continue; }
+    // 같은 판화의 다른 인쇄본(제목·작가 같음)은 하나만
+    const dupKey = `${String(o.title).trim().toLowerCase()}|${String(o.artistDisplayName ?? "").trim().toLowerCase()}`;
+    if (existingTitles.has(dupKey)) { skip("같은 작품의 다른 인쇄본"); continue; }
+    existingTitles.add(dupKey);
     yield {
       source: "met",
       sourceId: String(id),
@@ -371,6 +387,37 @@ async function trimOverCap(): Promise<number> {
   return changed.size;
 }
 
+// --cleanup: 이미 저장된 작품 중 메이지(1868~) 이후 일본 판화와 같은 작품의 중복 인쇄본을 숨긴다(is_visible=false, 지우지 않음).
+const CLEANUP = args.includes("--cleanup");
+async function cleanup(): Promise<number> {
+  const rows: { id: number; title: string; artist: string; year: string; medium: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await getSupabase().from("artworks").select("id, title, artist, year, medium").eq("is_visible", true).order("id").range(from, from + 999);
+    if (error) throw new Error(`작품 조회 실패: ${error.code ?? ""}`);
+    rows.push(...(data as typeof rows));
+    if (data.length < 1000) break;
+  }
+  const hide = new Map<number, string>();
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const isPrint = /woodblock/i.test(r.medium ?? "");
+    const year = Number(/\d{4}/.exec(r.year ?? "")?.[0] ?? 0);
+    if (isPrint && year >= 1868) { hide.set(r.id, `메이지 이후 판화 (${r.year})`); continue; }
+    const key = `${r.title.trim().toLowerCase()}|${r.artist.trim().toLowerCase()}`;
+    if (seen.has(key)) hide.set(r.id, "중복 인쇄본");
+    seen.add(key);
+  }
+  for (const [id, why] of hide) {
+    const r = rows.find((x) => x.id === id)!;
+    console.log(`${DRY_RUN ? "[dry-run] " : ""}숨김 ${id} ${r.title.slice(0, 60)} — ${why}`);
+    if (!DRY_RUN) {
+      const { error } = await getSupabase().from("artworks").update({ is_visible: false }).eq("id", id);
+      if (error) console.warn(`숨김 실패 ${id}: ${error.code ?? ""}`);
+    }
+  }
+  return hide.size;
+}
+
 async function collect(name: string, source: AsyncGenerator<Found>, existing: Set<string>) {
   let saved = 0;
   let skipped = 0;
@@ -427,6 +474,11 @@ async function collect(name: string, source: AsyncGenerator<Found>, existing: Se
 }
 
 async function main() {
+  if (CLEANUP) {
+    const n = await cleanup();
+    console.log(`완료: 숨김 ${n}점${DRY_RUN ? " (dry-run, 저장 안 함)" : ""}`);
+    return;
+  }
   if (TRIM) {
     const n = await trimOverCap();
     console.log(`완료: 상한 정리 ${n}점${DRY_RUN ? " (dry-run, 저장 안 함)" : ""}`);
@@ -440,6 +492,7 @@ async function main() {
   }
   const existing = DRY_RUN ? new Set<string>() : await existingKeys();
   await loadTagCounts(); // 감정별 상한·목표 확인에 필요(dry-run도 읽기만 함)
+  await loadExistingTitles();
   const met = MUSEUMS.has("met") ? await collect("메트로폴리탄", metPaintings(existing), existing) : 0;
   const aic = MUSEUMS.has("aic") ? await collect("시카고", aicPaintings(), existing) : 0;
   if (reasons.size) console.log("건너뛴 이유:", Object.fromEntries(reasons));
