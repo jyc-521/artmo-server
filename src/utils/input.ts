@@ -1,7 +1,7 @@
 import HttpError from "./httpError";
 
 export const SENTENCE_MIN = 5;
-export const SENTENCE_MAX = 200;
+export const SENTENCE_MAX = 100;
 
 export function objectBody(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))

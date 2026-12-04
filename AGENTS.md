@@ -22,7 +22,7 @@ ARTMO(Art + Emotion)의 Express API 서버. 사용자의 기분 문장 → 퍼�
 - 권한표: 모든 엔드포인트는 PRD 5-3을 따른다. 새 엔드포인트는 `tests/api.test.ts`에 비로그인·일반 사용자·관리자 세 경우를 추가.
 - 소유권: `/me` 경로와 저장 목록은 `req.auth.userId`로만 필터링. 타인 기록 요청은 `403`.
 - 추천 횟수: 하루 비로그인 IP당 3회, 로그인 사용자당 10회, 한국 시간 자정 초기화. 초과 `429`.
-- 입력: 기분 문장은 앞뒤 공백 제거 후 5–200자. 협찬 신청은 `license_agreed === true` 필수, `goods_consent` 기본 `false`. 실패 `400`.
+- 입력: 기분 문장은 앞뒤 공백 제거 후 5–100자. 협찬 신청은 `license_agreed === true` 필수, `goods_consent` 기본 `false`. 실패 `400`.
 - AI 경계: `.claude/rules/ai-boundary.md`(AI 관련 파일 작업 시 자동 적용). Gemini는 서버가 넘긴 후보 ID 중에서만 고른다.
 - DB: 5개 테이블 모두 RLS, 권한은 `service_role`에만, 함수에 `set search_path=''`, 새 프로필은 `user_type = 'user'`. 협찬 승인은 한 트랜잭션의 멱등 RPC. 마지막 관리자 변경·탈퇴는 `409`(`LAST_ADMIN`).
 - 응답: 작품·추천·협찬 `{ data }`, 사용자·프로필 `{ success: true, data }`, 삭제 `204`, 오류 `{ success: false, message, error: { message } }`, 없는 경로 `404 { error: { message } }`.

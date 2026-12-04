@@ -171,7 +171,7 @@ describe("추천 하루 횟수 제한", () => {
 });
 
 describe("입력 검증", () => {
-  test.each([["ㅇㅇ"], ["가".repeat(201)], [""], [123]])("기분 문장 %p → 400", async (sentence) => {
+  test.each([["ㅇㅇ"], ["가".repeat(101)], [""], [123]])("기분 문장 %p → 400", async (sentence) => {
     const res = await request(app).post("/api/recommendations").send({ sentence });
     expect(res.status).toBe(400);
     expect(recommendations.createRecommendation).not.toHaveBeenCalled();

@@ -163,8 +163,8 @@ test("9. 허용 목록 밖 태그는 버리고, 남는 게 없으면 대표 작�
   expect(fallback.body.data.artwork.id).toBe(9);
 });
 
-test("10. 201자 문장 → 400", async () => {
-  expect((await post("가".repeat(201))).status).toBe(400);
+test("10. 101자 문장 → 400", async () => {
+  expect((await post("가".repeat(101))).status).toBe(400);
   expect(generateContent).not.toHaveBeenCalled();
 });
 
