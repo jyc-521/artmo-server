@@ -14,4 +14,4 @@ Each case runs with a mocked Gemini response. "Expected" is what the API returns
 | 8 | normal sentence | timeout after 10s | `201` with top candidate + default interpretation |
 | 9 | normal sentence | tags outside the allowed tag list | unknown tags dropped; if none left, fallback to representative artwork |
 | 10 | 201-char sentence | — | `400` |
-| 11 | 4th anonymous request from the same IP in one day | — | `429` |
+| 11 | Repeated requests (daily limit removed 2026-12-06) | vague sentence each time | `200` hint, nothing recorded |

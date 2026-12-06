@@ -16,7 +16,6 @@ import request from "supertest";
 import createApp from "../src/app";
 import { getGemini } from "../src/config/gemini";
 import { getSupabase } from "../src/config/supabase";
-import { resetDailyLimits } from "../src/middleware/rateLimit.middleware";
 import * as artworks from "../src/services/artworks.service";
 import { analyzeEmotion, pickArtwork, defaultInterpretation, tagArtwork } from "../src/services/ai.service";
 import type { Candidate } from "../src/services/ai.service";
@@ -56,7 +55,6 @@ const post = (sentence: unknown) => request(app).post("/api/recommendations").se
 beforeEach(() => {
   jest.clearAllMocks();
   inserted.length = 0;
-  resetDailyLimits();
   process.env.GEMINI_API_KEY = "test-key-should-never-leak";
   jest.mocked(getGemini).mockReturnValue({ models: { generateContent } } as never);
   jest.mocked(getSupabase).mockReturnValue(fakeDb as never);
@@ -168,10 +166,10 @@ test("10. 101자 문장 → 400", async () => {
   expect(generateContent).not.toHaveBeenCalled();
 });
 
-test("11. 같은 IP의 비로그인 4번째 요청 → 429", async () => {
+test("11. 반복 요청: 횟수 제한은 없앴지만(2026-12-06) 모호한 문장은 매번 힌트만 돌려주고 기록하지 않는다", async () => {
   generateContent.mockResolvedValue(reply({ emotionTags: [], needsMoreDetail: true, hint: "더 적어 주세요" }));
-  for (let i = 0; i < 3; i++) expect((await post("수평선 앞의 고독한 사람")).status).toBe(200);
-  expect((await post("수평선 앞의 고독한 사람")).status).toBe(429);
+  for (let i = 0; i < 4; i++) expect((await post("수평선 앞의 고독한 사람")).status).toBe(200);
+  expect(inserted).toHaveLength(0);
 });
 
 describe("작품 태그 생성 (수집 스크립트용)", () => {

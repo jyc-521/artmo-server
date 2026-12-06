@@ -50,7 +50,7 @@ node .agents/skills/ai-boundary-check/scripts/verify-ai-boundary.mjs
 
 | 경로 | 권한 |
 | --- | --- |
-| `POST /api/recommendations` | 공개 (비로그인 하루 3회, 로그인 10회) |
+| `POST /api/recommendations` | 공개 (횟수 제한 없음, 로그인 시 기록 저장) |
 | `GET /api/recommendations/:id` · `POST /:id/share` | 공개 |
 | `GET /api/recommendations/me` | 로그인 |
 | `GET /api/artworks` · `/popular` · `/tags` · `/:id` | 공개 |

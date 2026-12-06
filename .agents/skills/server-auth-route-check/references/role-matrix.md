@@ -12,7 +12,7 @@ Source of truth: `docs/PRD.md` section 5-3. Update both together.
 | `DELETE /api/users/account` | isAuthenticated | `401` | `200` | `200` | `409` on `LAST_ADMIN` |
 | `GET /api/users/all` | isAuthenticated → requireAdmin | `401` | `403` | `200` | |
 | `PUT /api/users/:userId/type` | isAuthenticated → requireAdmin | `401` | `403` | `200` | `409` on `LAST_ADMIN` |
-| `POST /api/recommendations` | optionalAuth + daily limit | `201` (3/day per IP) | `201` (10/day) | `201` (10/day) | `429` over limit; `400` bad sentence; `200 { data: { needsMoreDetail, hint } }` when vague |
+| `POST /api/recommendations` | optionalAuth (no daily limit since 2026-12-06) | `201` | `201` | `201` | `400` bad sentence; `200 { data: { needsMoreDetail, hint } }` when vague |
 | `GET /api/recommendations/:id` | optionalAuth | `200` | `200` | `200` | input sentence only to owner or via share link |
 | `GET /api/recommendations/me` | isAuthenticated | `401` | `200` own | `200` own | |
 | `POST /api/recommendations/:id/share` | none | `204` | `204` | `204` | increments `shared_count` |

@@ -13,7 +13,6 @@ jest.mock("../src/services/users.service");
 import request from "supertest";
 import createApp from "../src/app";
 import { getSupabase } from "../src/config/supabase";
-import { resetDailyLimits } from "../src/middleware/rateLimit.middleware";
 import * as artworks from "../src/services/artworks.service";
 import * as recommendations from "../src/services/recommendations.service";
 import * as sponsorships from "../src/services/sponsorships.service";
@@ -36,7 +35,6 @@ function asRole(role: "user" | "admin") {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  resetDailyLimits();
   jest.mocked(getSupabase).mockReturnValue(client as unknown as ReturnType<typeof getSupabase>);
   client.auth.getUser.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
   asRole("user");
@@ -154,19 +152,10 @@ describe("인증 미들웨어", () => {
   });
 });
 
-describe("추천 하루 횟수 제한", () => {
-  const send = (token?: string) => {
-    const req = request(app).post("/api/recommendations");
-    if (token) req.set("Authorization", `Bearer ${token}`);
-    return req.send({ sentence: "수평선 앞의 고독한 사람" });
-  };
-  test("비로그인은 IP당 하루 3회, 4번째는 429", async () => {
-    for (let i = 0; i < 3; i++) expect((await send()).status).toBe(200);
-    expect((await send()).status).toBe(429);
-  });
-  test("로그인 사용자는 하루 10회, 11번째는 429", async () => {
-    for (let i = 0; i < 10; i++) expect((await send("t")).status).toBe(200);
-    expect((await send("t")).status).toBe(429);
+describe("추천 횟수 제한 없음 (2026-12-06)", () => {
+  test("비로그인·로그인 모두 여러 번 추천받을 수 있다", async () => {
+    for (let i = 0; i < 12; i++) expect((await request(app).post("/api/recommendations").send({ sentence: "수평선 앞의 고독한 사람" })).status).toBe(200);
+    for (let i = 0; i < 12; i++) expect((await request(app).post("/api/recommendations").set("Authorization", "Bearer t").send({ sentence: "수평선 앞의 고독한 사람" })).status).toBe(200);
   });
 });
 

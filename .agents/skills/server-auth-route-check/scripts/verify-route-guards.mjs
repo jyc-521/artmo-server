@@ -28,7 +28,7 @@ for (const file of routeFiles) {
 const rec = read(join(routesDir, 'recommendations.routes.ts')) ?? '';
 const optionalLines = routeFiles.flatMap((f) => read(join(routesDir, f)).split('\n').filter((l) => l.includes('optionalAuth(') || /,\s*optionalAuth\s*,/.test(l)));
 check('optionalAuth limited to recommendations routes', optionalLines.every((l) => rec.includes(l)), optionalLines.join(' | '));
-check('daily limit applied to POST /api/recommendations', /router\.post\(\s*["']\/["'][^)]*(dailyLimit|rateLimit)/.test(rec));
+check('no daily limit on POST /api/recommendations (removed 2026-12-06)', !/dailyLimit|rateLimit/.test(rec));
 
 // 3. App wiring.
 const app = read('src/app.ts') ?? '';
