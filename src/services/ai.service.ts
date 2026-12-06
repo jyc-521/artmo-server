@@ -99,6 +99,13 @@ const tagSchema: Schema = {
   required: ["emotionTags", "description"],
 };
 
+// 실패 원인만 짧게 남긴다(상태 코드·오류 이름). 사용자 문장·키·응답 원문은 남기지 않는다.
+function logGeminiFailure(step: string, error: unknown): void {
+  const e = error as { status?: unknown; name?: unknown; message?: unknown };
+  const msg = typeof e?.message === "string" ? e.message.replace(/AIza[\w-]+/g, "[key]").slice(0, 120) : "";
+  console.warn(`[gemini] ${step} 실패 status=${String(e?.status ?? "-")} name=${String(e?.name ?? "-")} ${msg}`);
+}
+
 // Gemini 쪽 일시 오류(500·503)는 한 번만 잠깐 쉬고 다시 시도한다. 시간 초과·한도(429)는 바로 대체 흐름으로.
 async function generateJson(model: string, systemInstruction: string, responseSchema: Schema, parts: unknown[], timeoutMs = GEMINI_TIMEOUT_MS): Promise<unknown> {
   try {
@@ -163,8 +170,9 @@ export async function analyzeEmotion(sentence: string): Promise<EmotionAnalysis 
     const needsMoreDetail = raw.needsMoreDetail === true;
     const hint = safeText(raw.hint, HINT_MAX) ?? FALLBACK_HINT;
     return { emotionTags, needsMoreDetail, hint, riskOfHarm: raw.riskOfHarm === true };
-  } catch {
+  } catch (error) {
     // 시간 초과·형식 오류: 호출한 쪽이 기본 흐름으로 처리한다. 원문 오류는 밖으로 내보내지 않는다.
+    logGeminiFailure("analyze", error);
     return null;
   }
 }
@@ -187,7 +195,8 @@ export async function pickArtwork(sentence: string, candidates: Candidate[], tag
     return interpretation
       ? { artworkId, interpretation, usedFallback: false }
       : { artworkId, interpretation: defaultInterpretation(chosen, tags), usedFallback: true };
-  } catch {
+  } catch (error) {
+    logGeminiFailure("pick", error);
     return fallback;
   }
 }
