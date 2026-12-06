@@ -59,3 +59,24 @@ export function uuid(value: string, label = "ID"): string {
   if (!UUID_RE.test(value)) throw new HttpError(400, `${label}가 올바르지 않습니다.`);
   return value;
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export function emailField(value: unknown, field: string): string {
+  const text = textField(value, field, { required: true, max: 254 });
+  if (!EMAIL_RE.test(text)) throw new HttpError(400, `'${field}'은(는) 올바른 이메일이 아닙니다.`);
+  return text;
+}
+
+export function optionalHttpsUrlField(value: unknown, field: string): string {
+  if (value === undefined || value === null || value === "") return "";
+  return httpsUrlField(value, field);
+}
+
+export function tagsField(value: unknown, field: string, allowed: ReadonlySet<string>, opts: { min: number; max: number }): string[] {
+  if (!Array.isArray(value)) throw new HttpError(400, `'${field}' 값을 선택하세요.`);
+  const tags = [...new Set(value)];
+  if (tags.some((t) => typeof t !== "string" || !allowed.has(t))) throw new HttpError(400, `'${field}'에 허용되지 않은 값이 있습니다.`);
+  if (tags.length < opts.min || tags.length > opts.max)
+    throw new HttpError(400, `'${field}'은(는) ${opts.min}개 이상 ${opts.max}개 이하로 선택하세요.`);
+  return tags as string[];
+}

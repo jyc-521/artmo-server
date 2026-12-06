@@ -55,6 +55,13 @@ export interface SponsorshipRow {
   artist_name: string;
   image_url: string;
   description: string;
+  email: string;
+  portfolio_url: string;
+  artist_bio: string;
+  year: string;
+  medium: string;
+  size: string;
+  emotion_tags: string[];
   license_agreed: boolean;
   goods_consent: boolean;
   status: "pending" | "approved" | "rejected";

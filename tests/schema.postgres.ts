@@ -33,8 +33,8 @@ after(async () => {
 
 async function sponsorship(licenseAgreed = true) {
   const { rows } = await db.query<{ id: number }>(
-    `insert into public.sponsorships(user_id, title, artist_name, image_url, license_agreed)
-     values ($1, '새벽의 바다', '김작가', 'https://example.test/sea.jpg', $2) returning id`,
+    `insert into public.sponsorships(user_id, title, artist_name, image_url, license_agreed, year, medium, emotion_tags)
+     values ($1, '새벽의 바다', '김작가', 'https://example.test/sea.jpg', $2, '2026', '수채', '{고요,그리움}') returning id`,
     [userId, licenseAgreed],
   );
   return rows[0].id;
@@ -83,7 +83,10 @@ test("필수 이용 동의가 없는 협찬 신청은 저장되지 않는다", a
 
 test("협찬 승인을 두 번 해도 작품은 하나만 생긴다", async () => {
   const id = await sponsorship();
-  const first = await db.query<{ id: number; source: string }>("select * from public.approve_artmo_sponsorship($1,$2)", [id, adminId]);
+  const first = await db.query<{ id: number; source: string; year: string; medium: string; emotion_tags: string[] }>("select * from public.approve_artmo_sponsorship($1,$2)", [id, adminId]);
+  assert.equal(first.rows[0].year, "2026");
+  assert.equal(first.rows[0].medium, "수채");
+  assert.deepEqual(first.rows[0].emotion_tags, ["고요", "그리움"]);
   const second = await db.query<{ id: number }>("select * from public.approve_artmo_sponsorship($1,$2)", [id, adminId]);
   assert.equal(first.rows[0].source, "sponsor");
   assert.equal(second.rows[0].id, first.rows[0].id);

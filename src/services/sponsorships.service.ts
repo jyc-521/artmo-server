@@ -11,6 +11,13 @@ export function toSponsorship(row: SponsorshipRow) {
     artistName: row.artist_name,
     imageUrl: row.image_url,
     description: row.description,
+    email: row.email ?? "",
+    portfolioUrl: row.portfolio_url ?? "",
+    artistBio: row.artist_bio ?? "",
+    year: row.year ?? "",
+    medium: row.medium ?? "",
+    size: row.size ?? "",
+    emotionTags: row.emotion_tags ?? [],
     licenseAgreed: row.license_agreed,
     goodsConsent: row.goods_consent,
     status: row.status,
@@ -25,6 +32,13 @@ export interface SponsorshipInput {
   artist_name: string;
   image_url: string;
   description: string;
+  email: string;
+  portfolio_url: string;
+  artist_bio: string;
+  year: string;
+  medium: string;
+  size: string;
+  emotion_tags: string[];
   license_agreed: true;
   goods_consent: boolean;
 }

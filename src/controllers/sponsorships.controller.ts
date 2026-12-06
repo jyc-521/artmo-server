@@ -1,6 +1,9 @@
 import asyncHandler from "../utils/asyncHandler";
 import HttpError from "../utils/httpError";
-import { booleanField, httpsUrlField, numericId, objectBody, textField } from "../utils/input";
+import { booleanField, emailField, httpsUrlField, numericId, objectBody, optionalHttpsUrlField, tagsField, textField } from "../utils/input";
+import { ALLOWED_TAGS } from "../services/ai.service";
+
+const TAGS = new Set<string>(ALLOWED_TAGS);
 import * as sponsorships from "../services/sponsorships.service";
 
 export const create = asyncHandler(async (req, res) => {
@@ -11,6 +14,13 @@ export const create = asyncHandler(async (req, res) => {
     artist_name: textField(body.artistName, "artistName", { required: true, max: 100 }),
     image_url: httpsUrlField(body.imageUrl, "imageUrl"),
     description: textField(body.description, "description", { max: 2000 }),
+    email: emailField(body.email, "email"),
+    portfolio_url: optionalHttpsUrlField(body.portfolioUrl, "portfolioUrl"),
+    artist_bio: textField(body.artistBio, "artistBio", { max: 500 }),
+    year: textField(body.year, "year", { max: 20 }),
+    medium: textField(body.medium, "medium", { max: 100 }),
+    size: textField(body.size, "size", { max: 100 }),
+    emotion_tags: tagsField(body.emotionTags, "emotionTags", TAGS, { min: 1, max: 3 }),
     license_agreed: true,
     goods_consent: booleanField(body.goodsConsent, "goodsConsent", false),
   });

@@ -178,7 +178,7 @@ describe("입력 검증", () => {
   });
   test("필수 이용 동의 없는 협찬 신청 → 400", async () => {
     const res = await request(app).post("/api/sponsorships").set("Authorization", "Bearer t")
-      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", licenseAgreed: false });
+      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", email: "a@example.test", emotionTags: ["고요"], licenseAgreed: false });
     expect(res.status).toBe(400);
     expect(sponsorships.createSponsorship).not.toHaveBeenCalled();
   });
@@ -189,8 +189,26 @@ describe("입력 검증", () => {
   });
   test("굿즈 동의는 기본 false", async () => {
     await request(app).post("/api/sponsorships").set("Authorization", "Bearer t")
-      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", licenseAgreed: true });
+      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", email: "a@example.test", emotionTags: ["고요"], licenseAgreed: true });
     expect(sponsorships.createSponsorship).toHaveBeenCalledWith(USER_ID, expect.objectContaining({ license_agreed: true, goods_consent: false }));
+  });
+  test("협찬 신청 새 항목 저장(이메일·포트폴리오·작품 정보·감정 태그)", async () => {
+    const res = await request(app).post("/api/sponsorships").set("Authorization", "Bearer t")
+      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", email: "a@example.test", portfolioUrl: "https://example.test/me", artistBio: "소개",
+        year: "2026", medium: "수채", size: "53×45cm", emotionTags: ["고요", "그리움", "고요"], licenseAgreed: true });
+    expect(res.status).toBe(201);
+    expect(sponsorships.createSponsorship).toHaveBeenCalledWith(USER_ID, expect.objectContaining({
+      email: "a@example.test", portfolio_url: "https://example.test/me", artist_bio: "소개", year: "2026", medium: "수채",
+      size: "53×45cm", emotion_tags: ["고요", "그리움"] }));
+  });
+  test.each([
+    [{ email: "" }], [{ email: "not-an-email" }], [{ emotionTags: [] }], [{ emotionTags: ["고요", "평온", "희망", "기쁨"] }],
+    [{ emotionTags: ["행복"] }], [{ portfolioUrl: "http://example.test" }],
+  ])("협찬 신청 새 항목 검증 %p → 400", async (patch) => {
+    const res = await request(app).post("/api/sponsorships").set("Authorization", "Bearer t")
+      .send({ title: "작품", artistName: "작가", imageUrl: "https://example.test/a.jpg", email: "a@example.test", emotionTags: ["고요"], licenseAgreed: true, ...patch });
+    expect(res.status).toBe(400);
+    expect(sponsorships.createSponsorship).not.toHaveBeenCalled();
   });
   test("관리자 역할 변경 값 검증 → 400", async () => {
     asRole("admin");
