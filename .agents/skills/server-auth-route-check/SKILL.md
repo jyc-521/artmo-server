@@ -2,7 +2,7 @@
 name: server-auth-route-check
 description: >
   Verify ARTMO Express route guards (optionalAuth, isAuthenticated, requireAdmin),
-  the 401/403 role matrix, daily recommendation limits, CORS, and Jest API tests.
+  the 401/403 role matrix, CORS, and Jest API tests.
   Use when editing src/routes/, src/middleware/, src/controllers/, or src/app.ts.
   Do not use for docs-only edits, CSS, or SQL seed data changes.
 compatibility: Requires Node.js 24+ and npm
