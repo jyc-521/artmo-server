@@ -3,6 +3,11 @@ name: Evaluate emotions
 
 on:
   workflow_dispatch:
+    inputs:
+      ping_only:
+        description: "Gemini 연결만 확인"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -25,4 +30,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npm run eval:emotions
+        run: |
+          npx tsx scripts/gemini-ping.ts
+          if [ "${{ inputs.ping_only }}" != "true" ]; then npm run eval:emotions; fi
