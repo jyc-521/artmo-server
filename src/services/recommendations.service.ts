@@ -80,6 +80,17 @@ export async function listMine(userId: string): Promise<Recommendation[]> {
   return (data as RowWithArtwork[]).map((r) => toRecommendation(r, userId));
 }
 
+// 내 추천 기록 하나 지우기. 다른 사람 기록이면 403, 없으면 404.
+export async function deleteMine(id: string, userId: string): Promise<void> {
+  const db = getSupabase();
+  const { data, error } = await db.from("recommendations").select("user_id").eq("id", id).maybeSingle();
+  if (error) throwDatabaseError(error);
+  if (!data) throw new HttpError(404, "추천 기록을 찾을 수 없습니다.");
+  if (data.user_id !== userId) throw new HttpError(403, "내 추천 기록만 지울 수 있습니다.");
+  const { error: delError } = await db.from("recommendations").delete().eq("id", id).eq("user_id", userId);
+  if (delError) throwDatabaseError(delError);
+}
+
 export async function recordShare(id: string): Promise<void> {
   const { error } = await getSupabase().rpc("increment_artmo_share", { p_recommendation_id: id });
   if (error) throwDatabaseError(error);

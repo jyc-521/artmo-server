@@ -20,7 +20,7 @@ export function getSupabase(): SupabaseClient {
 export function throwDatabaseError(error: { code?: string; message: string }): never {
   const m = error.message;
   if (m.includes("REVIEWER_NOT_ADMIN")) throw new HttpError(403, "활성 관리자만 심사할 수 있습니다.");
-  if (m.includes("LAST_ADMIN")) throw new HttpError(409, "마지막 관리자의 권한을 해제하거나 계정을 비활성화할 수 없습니다.");
+  if (m.includes("LAST_ADMIN")) throw new HttpError(409, "마지막 관리자는 권한을 해제하거나 탈퇴할 수 없습니다.");
   if (m.includes("USER_NOT_FOUND")) throw new HttpError(404, "사용자를 찾을 수 없습니다.");
   if (m.includes("INACTIVE_USER")) throw new HttpError(409, "비활성 계정의 권한을 변경할 수 없습니다.");
   if (m.includes("SPONSORSHIP_NOT_FOUND")) throw new HttpError(404, "협찬 신청을 찾을 수 없습니다.");

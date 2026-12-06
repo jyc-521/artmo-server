@@ -16,9 +16,10 @@ export const updateProfile = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await users.updateProfile(req.auth!.id, patch) });
 });
 
-export const deactivate = asyncHandler(async (req, res) => {
-  await users.deactivate(req.auth!.id);
-  res.json({ success: true, message: "계정을 비활성화했습니다." });
+// 회원 탈퇴(진짜 삭제). 대상은 본문이 아니라 로그인한 본인(req.auth)뿐이다.
+export const withdraw = asyncHandler(async (req, res) => {
+  await users.withdraw(req.auth!.id);
+  res.status(204).end();
 });
 
 export const list = asyncHandler(async (_req, res) => {

@@ -81,6 +81,7 @@ const userRoutes: [Method, string][] = [
   ["post", "/api/sponsorships"],
   ["get", "/api/sponsorships/me"],
   ["post", "/api/inquiries"],
+  ["delete", `/api/recommendations/${REC_ID}`],
 ];
 const publicRoutes: [Method, string][] = [
   ["get", "/health"],
@@ -324,5 +325,22 @@ describe("문의하기", () => {
     const ok = await request(app).put("/api/inquiries/1").set("Authorization", "Bearer a").send({ status: "done" });
     expect(ok.status).toBe(200);
     expect(inquiries.setStatus).toHaveBeenCalledWith(1, "done");
+  });
+});
+
+describe("회원 탈퇴·추천 기록 삭제", () => {
+  test("탈퇴는 본문 값과 관계없이 로그인한 본인만 지운다(204)", async () => {
+    const res = await request(app).delete("/api/users/account").set("Authorization", "Bearer t").send({ userId: "someone-else" });
+    expect(res.status).toBe(204);
+    expect(users.withdraw).toHaveBeenCalledWith(USER_ID);
+  });
+  test("추천 기록 삭제는 로그인 사용자 ID로 넘긴다(204)", async () => {
+    const res = await request(app).delete(`/api/recommendations/${REC_ID}`).set("Authorization", "Bearer t");
+    expect(res.status).toBe(204);
+    expect(recommendations.deleteMine).toHaveBeenCalledWith(REC_ID, USER_ID);
+  });
+  test("잘못된 추천 ID는 400", async () => {
+    const res = await request(app).delete("/api/recommendations/not-a-uuid").set("Authorization", "Bearer t");
+    expect(res.status).toBe(400);
   });
 });

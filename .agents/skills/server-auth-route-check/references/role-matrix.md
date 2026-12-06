@@ -9,12 +9,13 @@ Source of truth: `docs/PRD.md` section 5-3. Update both together.
 | `GET /api/auth/me` | isAuthenticated | `401` | `200` | `200` | `{ success: true, data }` |
 | `GET /api/users/profile` | isAuthenticated | `401` | `200` | `200` | own profile |
 | `PUT /api/users/profile` | isAuthenticated | `401` | `200` | `200` | `name`, `avatar` only |
-| `DELETE /api/users/account` | isAuthenticated | `401` | `200` | `200` | `409` on `LAST_ADMIN` |
+| `DELETE /api/users/account` | isAuthenticated | `401` | `204` | `204` | 회원 탈퇴(진짜 삭제, 본인만). `409` on `LAST_ADMIN` |
 | `GET /api/users/all` | isAuthenticated → requireAdmin | `401` | `403` | `200` | |
 | `PUT /api/users/:userId/type` | isAuthenticated → requireAdmin | `401` | `403` | `200` | `409` on `LAST_ADMIN` |
 | `POST /api/recommendations` | optionalAuth (no daily limit since 2026-12-06) | `201` | `201` | `201` | `400` bad sentence; `200 { data: { needsMoreDetail, hint } }` when vague |
 | `GET /api/recommendations/:id` | optionalAuth | `200` | `200` | `200` | input sentence only to owner or via share link |
 | `GET /api/recommendations/me` | isAuthenticated | `401` | `200` own | `200` own | |
+| `DELETE /api/recommendations/:id` | isAuthenticated | `401` | `204` own | `204` own | 다른 사람 기록 `403`, 없으면 `404` |
 | `POST /api/recommendations/:id/share` | none | `204` | `204` | `204` | increments `shared_count` |
 | `GET /api/artworks` · `/popular` · `/tags` · `/:id` | none | `200` | `200` | `200` | visible artworks only; `/tags` = allowed emotion tags |
 | `GET /api/artworks/:id/image` | none | `200` | `200` | `200` | share-card image proxy; host allowlist (Met, AIC, Supabase), redirects (≤3) only within allowlist, image/* ≤8MB; `404` outside allowlist, `502` upstream failure |

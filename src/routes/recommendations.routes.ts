@@ -8,5 +8,6 @@ router.post("/", optionalAuth, controller.create);
 router.get("/me", isAuthenticated, controller.mine);
 router.get("/:id", optionalAuth, controller.get);
 router.post("/:id/share", controller.share);
+router.delete("/:id", isAuthenticated, controller.remove);
 
 export default router;

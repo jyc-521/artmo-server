@@ -24,7 +24,7 @@ ARTMO(Art + Emotion)의 Express API 서버. 사용자의 기분 문장 → 퍼�
 - 추천 횟수: 제한 없음(2026-12-06 사용자 결정). 추천 기록·작품 저장·마이페이지만 로그인 필요.
 - 입력: 기분 문장은 앞뒤 공백 제거 후 5–100자. 협찬 신청은 `license_agreed === true` 필수, `goods_consent` 기본 `false`. 실패 `400`.
 - AI 경계: `.claude/rules/ai-boundary.md`(AI 관련 파일 작업 시 자동 적용). Gemini는 서버가 넘긴 후보 ID 중에서만 고른다.
-- DB: 6개 테이블(문의 `inquiries` 포함) 모두 RLS, 권한은 `service_role`에만, 함수에 `set search_path=''`, 새 프로필은 `user_type = 'user'`. 협찬 승인은 한 트랜잭션의 멱등 RPC. 마지막 관리자 변경·탈퇴는 `409`(`LAST_ADMIN`).
+- DB: 6개 테이블(문의 `inquiries` 포함) 모두 RLS, 권한은 `service_role`에만, 함수에 `set search_path=''`, 새 프로필은 `user_type = 'user'`. 협찬 승인은 한 트랜잭션의 멱등 RPC. 마지막 관리자 변경·탈퇴는 `409`(`LAST_ADMIN`). 회원 탈퇴는 진짜 삭제(`prepare_artmo_withdrawal` → Auth 계정 삭제, cascade), 승인된 협찬 작품만 남는다.
 - 응답: 작품·추천·협찬 `{ data }`, 사용자·프로필 `{ success: true, data }`, 삭제 `204`, 오류 `{ success: false, message, error: { message } }`, 없는 경로 `404 { error: { message } }`.
 - CORS: 쉼표로 구분한 `CLIENT_URL` 허용 목록, 와일드카드 금지, `credentials: false`, 헤더 `Content-Type`·`Authorization`.
 

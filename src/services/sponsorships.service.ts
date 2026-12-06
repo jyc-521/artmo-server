@@ -6,7 +6,7 @@ import { toArtwork } from "./artworks.service";
 export function toSponsorship(row: SponsorshipRow) {
   return {
     id: row.id,
-    userId: row.user_id,
+    userId: row.user_id ?? "",
     title: row.title,
     artistName: row.artist_name,
     imageUrl: row.image_url,

@@ -50,7 +50,7 @@ export interface SaveRow {
 
 export interface SponsorshipRow {
   id: number;
-  user_id: string;
+  user_id: string | null;
   title: string;
   artist_name: string;
   image_url: string;

@@ -164,3 +164,32 @@ test("문의는 빈 내용·1000자 초과·없는 상태를 막는다", async (
   assert.deepEqual(rows.map((r) => r.status), ["open"]);
   await assert.rejects(db.query("update public.inquiries set status='deleted' where user_id=$1", [userId]));
 });
+
+test("회원 탈퇴: 마지막 관리자는 막고, 계정을 지우면 기록은 함께 지워지고 승인된 협찬 작품은 남는다", async () => {
+  await assert.rejects(db.query("select public.prepare_artmo_withdrawal($1)", [adminId]), /LAST_ADMIN/);
+
+  const approved = await sponsorship();
+  await db.query("update public.sponsorships set email='artist@example.test' where id=$1", [approved]);
+  await db.query("select * from public.approve_artmo_sponsorship($1,$2)", [approved, adminId]);
+  await sponsorship(); // 승인 전 신청
+  const art = await db.query<{ id: number }>("select id from public.artworks where is_visible limit 1");
+  await db.query(
+    "insert into public.recommendations(user_id, input_text, artwork_id, interpretation) values ($1, '오늘 기분이 좋다', $2, '좋아요')",
+    [userId, art.rows[0].id],
+  );
+  await db.query("insert into public.inquiries(user_id, message) values ($1, '문의')", [userId]);
+
+  await db.query("select public.prepare_artmo_withdrawal($1)", [userId]);
+  await db.query("delete from auth.users where id=$1", [userId]); // 실제로는 Express가 Auth 관리 API로 지운다.
+
+  const count = async (sql: string) => (await db.query<{ n: number }>(sql, [userId])).rows[0].n;
+  assert.equal(await count("select count(*)::int n from public.profiles where id=$1"), 0);
+  assert.equal(await count("select count(*)::int n from public.recommendations where user_id=$1"), 0);
+  assert.equal(await count("select count(*)::int n from public.inquiries where user_id=$1"), 0);
+  const left = await db.query<{ id: number; user_id: string | null; email: string }>("select id, user_id, email from public.sponsorships order by id");
+  assert.deepEqual(left.rows.map((r) => r.id), [approved]); // 승인 전 신청(pending)은 지워짐
+  assert.equal(left.rows[0].user_id, null);
+  assert.equal(left.rows[0].email, "");
+  const sponsored = await db.query<{ n: number }>("select count(*)::int n from public.artworks where source='sponsor'");
+  assert.equal(sponsored.rows[0].n, 1);
+});

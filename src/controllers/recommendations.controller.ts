@@ -28,3 +28,8 @@ export const share = asyncHandler(async (req, res) => {
   await recommendations.recordShare(uuid(String(req.params.id), "추천 ID"));
   res.status(204).end();
 });
+
+export const remove = asyncHandler(async (req, res) => {
+  await recommendations.deleteMine(uuid(String(req.params.id), "추천 ID"), req.auth!.id);
+  res.status(204).end();
+});

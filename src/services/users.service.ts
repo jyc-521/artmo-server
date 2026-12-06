@@ -17,6 +17,19 @@ export async function updateProfile(id: string, patch: { name?: string; avatar?:
   return profileResponse(data as ProfileRow);
 }
 
+// 회원 탈퇴: 마지막 관리자 확인·협찬 정리(RPC) 뒤 Auth 계정을 지운다.
+// 프로필·추천 기록·저장·문의는 DB의 cascade로 함께 지워지고, 승인된 협찬 작품은 남는다.
+export async function withdraw(id: string): Promise<void> {
+  const db = getSupabase();
+  const { error } = await db.rpc("prepare_artmo_withdrawal", { p_user_id: id });
+  if (error) throwDatabaseError(error);
+  const { error: authError } = await db.auth.admin.deleteUser(id);
+  if (authError) {
+    console.error("[auth] 탈퇴 계정 삭제 실패", authError.status ?? "");
+    throw new HttpError(503, "탈퇴를 마치지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+}
+
 export async function deactivate(id: string): Promise<void> {
   const { error } = await getSupabase().rpc("deactivate_artmo_account", { p_user_id: id });
   if (error) throwDatabaseError(error);
