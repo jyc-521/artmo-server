@@ -4,7 +4,7 @@ import { getSupabase } from "../src/config/supabase";
 
 async function main() {
   const db = getSupabase();
-  for (const table of ["profiles", "artworks", "recommendations", "saves", "sponsorships"]) {
+  for (const table of ["profiles", "artworks", "recommendations", "saves", "sponsorships", "inquiries"]) {
     const { count, error } = await db.from(table).select("*", { count: "exact", head: true });
     console.log(error ? `✗ ${table}: ${error.code ?? error.message}` : `✓ ${table}: ${count}행`);
   }
