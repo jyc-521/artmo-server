@@ -70,3 +70,12 @@ export interface SponsorshipRow {
   created_at: string;
   updated_at: string;
 }
+
+export interface InquiryRow {
+  id: number;
+  user_id: string;
+  message: string;
+  status: "open" | "done";
+  created_at: string;
+  updated_at: string;
+}

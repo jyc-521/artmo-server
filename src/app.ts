@@ -4,6 +4,7 @@ import authRouter from "./routes/auth.routes";
 import usersRouter from "./routes/users.routes";
 import artworksRouter from "./routes/artworks.routes";
 import recommendationsRouter from "./routes/recommendations.routes";
+import inquiriesRouter from "./routes/inquiries.routes";
 import sponsorshipsRouter from "./routes/sponsorships.routes";
 import notFound from "./middleware/notFound.middleware";
 import errorHandler from "./middleware/error.middleware";
@@ -35,6 +36,7 @@ export default function createApp(): Express {
   app.use("/api/artworks", artworksRouter);
   app.use("/api/recommendations", recommendationsRouter);
   app.use("/api/sponsorships", sponsorshipsRouter);
+  app.use("/api/inquiries", inquiriesRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;

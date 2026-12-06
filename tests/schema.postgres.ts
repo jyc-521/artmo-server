@@ -19,7 +19,7 @@ before(async () => {
   await db.exec(schema);
 });
 beforeEach(async () => {
-  await db.exec("reset role; truncate auth.users, public.profiles, public.artworks, public.recommendations, public.saves, public.sponsorships restart identity cascade;");
+  await db.exec("reset role; truncate auth.users, public.profiles, public.artworks, public.recommendations, public.saves, public.sponsorships, public.inquiries restart identity cascade;");
   await db.exec(seed);
   await db.query(
     `insert into auth.users values ($1,'admin@example.test','{"name":"관리자"}','{"provider":"email"}'),($2,'user@example.test','{"name":"사용자"}','{"provider":"google"}')`,
@@ -40,7 +40,7 @@ async function sponsorship(licenseAgreed = true) {
   return rows[0].id;
 }
 
-test("빈 DB에 5개 테이블을 만들고, 다시 실행해도 데이터를 보존한다", async () => {
+test("빈 DB에 6개 테이블을 만들고, 다시 실행해도 데이터를 보존한다", async () => {
   const fresh = new PGlite();
   try {
     await fresh.exec(authBootstrap);
@@ -48,7 +48,7 @@ test("빈 DB에 5개 테이블을 만들고, 다시 실행해도 데이터를 �
     const tables = await fresh.query<{ table_name: string }>(
       "select table_name from information_schema.tables where table_schema='public' order by table_name",
     );
-    assert.deepEqual(tables.rows.map((r) => r.table_name), ["artworks", "profiles", "recommendations", "saves", "sponsorships"]);
+    assert.deepEqual(tables.rows.map((r) => r.table_name), ["artworks", "inquiries", "profiles", "recommendations", "saves", "sponsorships"]);
     await fresh.exec(seed);
     await fresh.exec("update public.artworks set description='보존' where id=1");
     await fresh.exec(schema);
@@ -150,7 +150,17 @@ test("브라우저 역할(anon·authenticated)은 테이블과 함수를 쓸 수
   for (const role of ["anon", "authenticated"]) {
     await db.exec(`set role ${role}`);
     await assert.rejects(db.query("select * from public.artworks"), /permission denied/);
+    await assert.rejects(db.query("select * from public.inquiries"), /permission denied/);
     await assert.rejects(db.query("select * from public.match_artmo_artworks(array['평온'], 10)"), /permission denied/);
     await db.exec("reset role");
   }
+});
+
+test("문의는 빈 내용·1000자 초과·없는 상태를 막는다", async () => {
+  await assert.rejects(db.query("insert into public.inquiries(user_id, message) values ($1, '   ')", [userId]));
+  await assert.rejects(db.query("insert into public.inquiries(user_id, message) values ($1, $2)", [userId, "가".repeat(1001)]));
+  await db.query("insert into public.inquiries(user_id, message) values ($1, '카드가 예뻐요')", [userId]);
+  const { rows } = await db.query<{ status: string }>("select status from public.inquiries where user_id=$1", [userId]);
+  assert.deepEqual(rows.map((r) => r.status), ["open"]);
+  await assert.rejects(db.query("update public.inquiries set status='deleted' where user_id=$1", [userId]));
 });

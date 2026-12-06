@@ -9,6 +9,7 @@ jest.mock("../src/services/artworks.service", () => ({
 }));
 jest.mock("../src/services/recommendations.service");
 jest.mock("../src/services/sponsorships.service");
+jest.mock("../src/services/inquiries.service");
 jest.mock("../src/services/users.service");
 import request from "supertest";
 import createApp from "../src/app";
@@ -16,6 +17,7 @@ import { getSupabase } from "../src/config/supabase";
 import * as artworks from "../src/services/artworks.service";
 import * as recommendations from "../src/services/recommendations.service";
 import * as sponsorships from "../src/services/sponsorships.service";
+import * as inquiries from "../src/services/inquiries.service";
 import * as users from "../src/services/users.service";
 import type { ProfileRow } from "../src/types/database.types";
 
@@ -39,7 +41,7 @@ beforeEach(() => {
   client.auth.getUser.mockResolvedValue({ data: { user: { id: USER_ID } }, error: null });
   asRole("user");
   // 서비스는 모의 객체: 라우트까지 도달했는지만 본다.
-  for (const mod of [artworks, recommendations, sponsorships, users]) {
+  for (const mod of [artworks, recommendations, sponsorships, users, inquiries]) {
     for (const fn of Object.values(mod)) {
       if (jest.isMockFunction(fn)) fn.mockResolvedValue([] as never);
     }
@@ -64,6 +66,8 @@ const adminRoutes: [Method, string][] = [
   ["get", "/api/sponsorships"],
   ["post", "/api/sponsorships/1/approve"],
   ["put", "/api/sponsorships/1"],
+  ["get", "/api/inquiries"],
+  ["put", "/api/inquiries/1"],
 ];
 const userRoutes: [Method, string][] = [
   ["get", "/api/auth/me"],
@@ -76,6 +80,7 @@ const userRoutes: [Method, string][] = [
   ["delete", "/api/artworks/1/save"],
   ["post", "/api/sponsorships"],
   ["get", "/api/sponsorships/me"],
+  ["post", "/api/inquiries"],
 ];
 const publicRoutes: [Method, string][] = [
   ["get", "/health"],
@@ -293,5 +298,31 @@ describe("작품 이미지 전달 (공유 카드용)", () => {
   });
   test("잘못된 id → 400", async () => {
     expect((await request(app).get("/api/artworks/abc/image")).status).toBe(400);
+  });
+});
+
+describe("문의하기", () => {
+  test("빈 문의는 400, 서비스까지 가지 않는다", async () => {
+    const res = await request(app).post("/api/inquiries").set("Authorization", "Bearer t").send({ message: "   " });
+    expect(res.status).toBe(400);
+    expect(inquiries.createInquiry).not.toHaveBeenCalled();
+  });
+  test("1000자 넘으면 400", async () => {
+    const res = await request(app).post("/api/inquiries").set("Authorization", "Bearer t").send({ message: "가".repeat(1001) });
+    expect(res.status).toBe(400);
+  });
+  test("작성자 ID는 본문이 아니라 로그인 정보에서 가져온다", async () => {
+    const res = await request(app).post("/api/inquiries").set("Authorization", "Bearer t")
+      .send({ message: "  카드 글씨가 조금 더 컸으면 좋겠어요  ", userId: "someone-else" });
+    expect(res.status).toBe(201);
+    expect(inquiries.createInquiry).toHaveBeenCalledWith(USER_ID, "카드 글씨가 조금 더 컸으면 좋겠어요");
+  });
+  test("관리자 상태 변경은 open·done만", async () => {
+    asRole("admin");
+    const bad = await request(app).put("/api/inquiries/1").set("Authorization", "Bearer a").send({ status: "deleted" });
+    expect(bad.status).toBe(400);
+    const ok = await request(app).put("/api/inquiries/1").set("Authorization", "Bearer a").send({ status: "done" });
+    expect(ok.status).toBe(200);
+    expect(inquiries.setStatus).toHaveBeenCalledWith(1, "done");
   });
 });

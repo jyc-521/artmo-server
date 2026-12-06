@@ -29,5 +29,8 @@ Source of truth: `docs/PRD.md` section 5-3. Update both together.
 | `GET /api/sponsorships` | isAuthenticated → requireAdmin | `401` | `403` | `200` | optional `status` filter |
 | `POST /api/sponsorships/:id/approve` | isAuthenticated → requireAdmin | `401` | `403` | `200` | idempotent RPC |
 | `PUT /api/sponsorships/:id` | isAuthenticated → requireAdmin | `401` | `403` | `200` | reject |
+| `POST /api/inquiries` | isAuthenticated | `401` | `201` | `201` | `message` 1–1000자, 작성자는 `req.auth` |
+| `GET /api/inquiries` | isAuthenticated → requireAdmin | `401` | `403` | `200` | 최근 200건, 작성자 이름·이메일 포함 |
+| `PUT /api/inquiries/:id` | isAuthenticated → requireAdmin | `401` | `403` | `200` | `status`: `open`·`done` |
 
 Middleware contract: invalid token `401` (also under `optionalAuth`), missing or inactive profile `403`, Auth outage `503`. `notFound` then `errorHandler` are mounted last.
