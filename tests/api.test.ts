@@ -164,6 +164,16 @@ describe("추천 하루 횟수 제한", () => {
     for (let i = 0; i < 3; i++) expect((await send()).status).toBe(200);
     expect((await send()).status).toBe(429);
   });
+  test("비로그인은 실제 접속 IP(CF-Connecting-IP·X-Forwarded-For 맨 앞)마다 따로 센다", async () => {
+    const from = (h: Record<string, string>) => request(app).post("/api/recommendations").set(h).send({ sentence: "수평선 앞의 고독한 사람" });
+    for (let i = 0; i < 3; i++) expect((await from({ "CF-Connecting-IP": "203.0.113.1" })).status).toBe(200);
+    expect((await from({ "CF-Connecting-IP": "203.0.113.1" })).status).toBe(429);
+    // 같은 중간 서버(맨 뒤 주소)를 거쳐도 사용자가 다르면 따로
+    expect((await from({ "X-Forwarded-For": "198.51.100.7, 10.0.0.1" })).status).toBe(200);
+    expect((await from({ "X-Forwarded-For": "198.51.100.8, 10.0.0.1" })).status).toBe(200);
+    // IP 형식이 아닌 헤더는 무시
+    expect((await from({ "CF-Connecting-IP": "<script>" })).status).toBe(200);
+  });
   test("로그인 사용자는 하루 10회, 11번째는 429", async () => {
     for (let i = 0; i < 10; i++) expect((await send("t")).status).toBe(200);
     expect((await send("t")).status).toBe(429);
